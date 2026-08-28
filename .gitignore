@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Raw & Cached Datasets
+data/
+
 # Python & Caches
 __pycache__/
 *.py[cod]
@@ -50,7 +53,6 @@ ehthumbs.db
 Thumbs.db
 
 # Large Model Checkpoints & Pre-tokenized Binaries
-# (Prevents exceeding GitHub's 100MB limit)
 *.pt
 *.pth
 *.bin

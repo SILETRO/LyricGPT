@@ -62,9 +62,9 @@ def load_model(checkpoint_path, device):
         config.dropout = 0.0
         model = GPT(config)
         model.load_state_dict(state_dict)
-        print(f"✓ Loaded weights from: {checkpoint_path}")
+        print(f"Loaded weights from: {checkpoint_path}")
     else:
-        print(f"! Warning: Checkpoint '{checkpoint_path}' not found on disk. Initializing default architecture.")
+        print(f"Warning: Checkpoint '{checkpoint_path}' not found on disk. Initializing default architecture.")
         config = GPTConfig(block_size=256, vocab_size=50257, n_layer=8, n_head=12, n_embd=384, dropout=0.0)
         model = GPT(config)
     
@@ -98,7 +98,7 @@ def main():
     args = parse_args()
     device = torch.device(args.device) if args.device else get_device()
     print(f"\n==================================================")
-    print(f" 🔥 Conditioned NanoGPT — Rap Lyric Generator")
+    print(f" Conditioned NanoGPT: Rap Lyric Generator")
     print(f" Hardware Acceleration: {device}")
     print(f"==================================================")
     
