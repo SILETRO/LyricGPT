@@ -1,15 +1,13 @@
 import json
 import time
-
-from google import genai
-from google.genai import types
 import os
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
+from google import genai
+from google.genai import types
 
 load_dotenv() 
 client = genai.Client()
-
 
 ALLOWED_MOODS = [
     "aggressive", "confident", "melancholic", "introspective", "motivational", 
@@ -57,7 +55,7 @@ def tag_song_with_gemma4(title: str, artist: str, lyrics: str, max_retries=5):
     for attempt in range(max_retries):
         try:
             response = client.models.generate_content(
-                model="gemma-4-26b-a4b-it", # Using the ultra-fast MoE variant hosted on AI Studio
+                model="gemma-4-26b-a4b-it", # MoE variant hosted on AI Studio
                 contents=[prompt, f"Lyrics:\n{truncated_lyrics}"],
                 config=types.GenerateContentConfig(
                     temperature=0.1,
@@ -86,9 +84,6 @@ def tag_song_with_gemma4(title: str, artist: str, lyrics: str, max_retries=5):
             
         except Exception as e:
             print(f"Error calling Google AI Studio (Attempt {attempt+1}/{max_retries}): {e}")
-            if 'response' in locals() and hasattr(response, 'text'):
-                print("RAW RESPONSE TEXT:")
-                print(repr(response.text))
             if attempt < max_retries - 1:
                 sleep_time = (2 ** attempt) * 5 
                 print(f"Retrying in {sleep_time} seconds...")
@@ -97,55 +92,61 @@ def tag_song_with_gemma4(title: str, artist: str, lyrics: str, max_retries=5):
                 print("Max retries reached. Returning None.")
                 return None
 
+if __name__ == "__main__":
+    input_filename = 'diverse_rap_corpus_2000.json'
+    if not os.path.exists(input_filename) and os.path.exists(os.path.join('data', input_filename)):
+        input_filename = os.path.join('data', input_filename)
 
-input_filename = 'diverse_rap_corpus_2000.json'
-with open(input_filename, 'r', encoding='utf-8') as f:
-    songs = json.load(f)
-
-print(f"Loaded {len(songs)} songs. Batch tagging via Google AI Studio...")
-
-output_filename = 'tagged_rap_dataset_gemma4.json'
-final_corpus = []
-processed_titles = set()
-
-if os.path.exists(output_filename):
-    with open(output_filename, 'r', encoding='utf-8') as f:
-        final_corpus = json.load(f)
-        for song in final_corpus:
-            processed_titles.add((song['song'].lower().strip(), song['artist'].lower().strip()))
-    print(f"Resuming from {len(final_corpus)} previously tagged songs.")
-
-for i, song in enumerate(songs):
-    title_clean = song['title'].lower().strip()
-    artist_clean = song['artist'].lower().strip()
-    if (title_clean, artist_clean) in processed_titles:
-        print(f"[{i+1}/{len(songs)}] Skipping already tagged: {song['title']} by {song['artist']}")
-        continue
-
-    print(f"[{i+1}/{len(songs)}] Tagging: {song['title']} by {song['artist']}...")
-    
-    result = tag_song_with_gemma4(song['title'], song['artist'], song['lyrics'])
-    
-    if result:
-        annotations = result.get("annotations", {})
-        fetched_year = annotations.pop("year", None)
-
-        final_song = {
-            "artist": song['artist'],
-            "song": song['title'],
-            "year": fetched_year,
-            "lyrics": song['lyrics'],
-            "annotations": annotations
-        }
-        final_corpus.append(final_song)
-        processed_titles.add((title_clean, artist_clean))
-        
-        # Incremental checkpointing
-        with open(output_filename, 'w', encoding='utf-8') as f:
-            json.dump(final_corpus, f, indent=4)
+    if not os.path.exists(input_filename):
+        print(f"Input file {input_filename} not found.")
     else:
-        print(f"Skipping {song['title']} due to error.")
-    
-    time.sleep(4)
+        with open(input_filename, 'r', encoding='utf-8') as f:
+            songs = json.load(f)
 
-print(f"\nSuccessfully finished! Total {len(final_corpus)}")
+        print(f"Loaded {len(songs)} songs. Batch tagging via Google AI Studio...")
+
+        output_filename = 'tagged_rap_dataset_gemma4.json'
+        final_corpus = []
+        processed_titles = set()
+
+        if os.path.exists(output_filename):
+            with open(output_filename, 'r', encoding='utf-8') as f:
+                final_corpus = json.load(f)
+                for song in final_corpus:
+                    processed_titles.add((song['song'].lower().strip(), song['artist'].lower().strip()))
+            print(f"Resuming from {len(final_corpus)} previously tagged songs.")
+
+        for i, song in enumerate(songs):
+            title_clean = song['title'].lower().strip()
+            artist_clean = song['artist'].lower().strip()
+            if (title_clean, artist_clean) in processed_titles:
+                print(f"[{i+1}/{len(songs)}] Skipping already tagged: {song['title']} by {song['artist']}")
+                continue
+
+            print(f"[{i+1}/{len(songs)}] Tagging: {song['title']} by {song['artist']}...")
+            
+            result = tag_song_with_gemma4(song['title'], song['artist'], song['lyrics'])
+            
+            if result:
+                annotations = result.get("annotations", {})
+                fetched_year = annotations.pop("year", None)
+
+                final_song = {
+                    "artist": song['artist'],
+                    "song": song['title'],
+                    "year": fetched_year,
+                    "lyrics": song['lyrics'],
+                    "annotations": annotations
+                }
+                final_corpus.append(final_song)
+                processed_titles.add((title_clean, artist_clean))
+                
+                # Incremental checkpointing
+                with open(output_filename, 'w', encoding='utf-8') as f:
+                    json.dump(final_corpus, f, indent=4)
+            else:
+                print(f"Skipping {song['title']} due to error.")
+            
+            time.sleep(4)
+
+        print(f"\nSuccessfully finished! Total {len(final_corpus)}")

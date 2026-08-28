@@ -227,7 +227,7 @@ python sample.py --interactive
 
 ```text
 LyricGPT/
-├── data_pipeline/
+├── data/
 │   ├── lyrics.py                 # Genius API automated lyrics scraper
 │   └── tagging.py                # Gemini/Gemma LLM-assisted multi-tag annotator
 ├── evaluation/

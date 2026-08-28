@@ -3,8 +3,10 @@
 .env.*
 !.env.example
 
-# Raw & Cached Datasets
-data/
+# Raw Datasets (Code files in data/ are tracked, raw data excluded)
+data/*
+!data/lyrics.py
+!data/tagging.py
 
 # Python & Caches
 __pycache__/

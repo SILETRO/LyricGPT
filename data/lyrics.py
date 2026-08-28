@@ -10,18 +10,18 @@ GENIUS_ACCESS_TOKEN = os.getenv('GENIUS_ACCESS_TOKEN', '')
 
 genius = lyricsgenius.Genius(
     GENIUS_ACCESS_TOKEN,
-    timeout=30,          # increased — lyrics fetches are slow
-    retries=0,           # don't retry; handle errors manually
-    sleep_time=0.5       # built-in per-request delay
+    timeout=30,          # increased - lyrics fetches can be slow
+    retries=0,           # handle retries manually
+    sleep_time=0.5       # per-request delay
 )
 genius.remove_section_headers = True
 genius.skip_non_songs = True
-genius.verbose = False   # reduces noise and minor overhead
+genius.verbose = False
 
 diverse_artists = [
     "Nas", "Tupac", "The Notorious B.I.G.", "Wu-Tang Clan", "Rakim", "Jay-Z",
     "Kendrick Lamar", "J. Cole", "Mos Def", "Common", "Lupe Fiasco", "Black Thought",
-    "MF DOOM", "Earl Sweatshirt", "Tyler, The Creator", "Aesop Rock", "Danny Brown"
+    "MF DOOM", "Earl Sweatshirt", "Tyler, The Creator", "Aesop Rock", "Danny Brown",
     "Outkast", "Lil Wayne", "Future", "Travis Scott", "Gucci Mane", "Migos",
     "Drake", "Kanye West", "Eminem", "Post Malone", "21 Savage",
     "Missy Elliott", "Lauryn Hill", "Nicki Minaj", "Megan Thee Stallion", "Little Simz",
@@ -44,7 +44,7 @@ for artist_name in diverse_artists:
     if len(rap_corpus) >= TARGET_TOTAL_SONGS:
         break
 
-    print(f"\n→ Fetching: {artist_name}")
+    print(f"\nFetching: {artist_name}")
     try:
         artist = genius.search_artist(
             artist_name,
@@ -52,7 +52,7 @@ for artist_name in diverse_artists:
             sort="popularity"
         )
         if artist is None:
-            print(f"  Skipped — artist not found")
+            print(f"  Skipped - artist not found")
             continue
 
         for song in artist.songs:
@@ -68,7 +68,7 @@ for artist_name in diverse_artists:
                 'id': len(rap_corpus) + 1,
                 'title': song.title,
                 'artist': artist.name,
-                'lyrics': song.lyricsno 
+                'lyrics': song.lyrics
             })
             print(f"  [{len(rap_corpus)}/{TARGET_TOTAL_SONGS}] {song.title}")
 
@@ -76,7 +76,7 @@ for artist_name in diverse_artists:
             if len(rap_corpus) % SAVE_EVERY == 0:
                 with open(output_filename, 'w', encoding='utf-8') as f:
                     json.dump(rap_corpus, f, indent=2)
-                print(f"  ✓ Checkpoint saved at {len(rap_corpus)} songs")
+                print(f"  Checkpoint saved at {len(rap_corpus)} songs")
 
             time.sleep(random.uniform(1.0, 2.5))
 
@@ -85,11 +85,11 @@ for artist_name in diverse_artists:
         time.sleep(cooldown)
 
     except KeyboardInterrupt:
-        print("\nInterrupted by user — saving progress...")
+        print("\nInterrupted by user - saving progress...")
         break
     except Exception as e:
         print(f"  Error on {artist_name}: {e}")
-        time.sleep(random.uniform(10, 20))  # back off on errors
+        time.sleep(random.uniform(10, 20))
 
 # Final save
 with open(output_filename, 'w', encoding='utf-8') as f:
